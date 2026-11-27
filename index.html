@@ -5,14 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1c2833">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Weekend Only</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%231c2833'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='%23e8efe9' font-family='sans-serif' font-weight='700'%3EW%2FE%3C/text%3E%3C/svg%3E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Unlit">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Unlit</title>
+<link rel="icon" type="image/png" href="icon-192.png">
 <style>
 :root{--bg:#e8eeea;--card:#f7faf8;--ink:#1c2833;--mute:#6b7a73;--ok:#2f8f6f;--bad:#c4402f;--line:#d3ddd7;--ash:#b9c4be;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#111a20;--card:#1b2830;--ink:#e8efe9;--mute:#8fa19a;--ok:#4fc29a;--bad:#ef6a58;--line:#2a3a44;--ash:#3b4c55;color-scheme:dark}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-body{padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom));min-height:100vh}
+body{padding:max(env(safe-area-inset-top),0px) 0 calc(76px + env(safe-area-inset-bottom));min-height:100vh}
 main{max-width:480px;margin:0 auto;padding:16px}
 section{display:none}section.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
@@ -62,6 +67,12 @@ nav button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--ink)}
 .since{font-size:28px;font-weight:800;margin-bottom:6px}
 .mile{display:flex;gap:10px;padding:7px 0;font-size:13px;color:var(--mute)}.mile.done{color:var(--ink)}.mile b{width:16px;color:var(--ok)}
 .small{font-size:12px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 10px;min-width:0}
+.tile span{font-size:11px;color:var(--mute);display:block}
+.tile b{display:block;font-size:20px;margin:5px 0 3px;letter-spacing:-.5px;white-space:nowrap}
+.tile small{font-size:11px;color:var(--mute);display:block}
+.tile.g b{color:var(--ok)}
 button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
 </style>
 </head>
@@ -69,6 +80,11 @@ button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
 <main>
 <section id="today" class="on">
   <h1 id="dateLbl"></h1>
+  <div class="tiles">
+    <div class="tile"><span>Last cigarette</span><b id="tClock">-</b><small id="tClockSub"></small></div>
+    <div class="tile g"><span>Money saved</span><b id="tMoney">₹0</b><small id="tMoneySub"></small></div>
+    <div class="tile"><span>Clean weekdays</span><b id="tStreak">0</b><small id="tBest"></small></div>
+  </div>
   <div class="card">
     <div class="dial">
       <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--ash)" stroke-width="7"/><circle id="ring" cx="50" cy="50" r="44" fill="none" stroke="var(--ok)" stroke-width="7" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5"/></svg>
@@ -85,6 +101,8 @@ button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
     <p class="msg" id="urgeMsg">Drink water, walk, or chew something. Most urges peak and fade within 10 minutes.</p>
     <button class="ghost" id="urgeEnd" style="width:100%;margin-top:10px">I'm done waiting</button>
   </div>
+  <div class="card"><h2>Recovery clock</h2><div class="since" id="since"></div><div id="miles"></div>
+    <p class="msg small" style="margin-top:8px">Every cigarette restarts this clock. Weekend smoking means most of the longer milestones are out of reach until you stop fully.</p></div>
   <div class="card"><p class="msg" id="nudge"></p></div>
 </section>
 
@@ -109,8 +127,6 @@ button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
   <div class="card"><h2>What it does to hair</h2>
     <p class="msg">Nicotine tightens blood vessels and carbon monoxide cuts the oxygen your blood carries, so follicles get less of both after each cigarette. Smoke also adds oxidative stress and inflammation around follicles, the proposed route to thinning and early graying.</p>
     <p class="msg" style="margin-top:8px">Studies link smoking to hair loss and premature graying, but the evidence is associative and genetics still sets most of your pattern. Cutting down should help. It won't undo a genetic pattern.</p></div>
-  <div class="card"><h2>Recovery clock</h2><div class="since" id="since"></div><div id="miles"></div>
-    <p class="msg small" style="margin-top:8px">Every cigarette restarts this clock. Weekend smoking means most of the longer milestones are out of reach until you stop fully.</p></div>
   <div class="card"><h2>Reality check</h2><p class="msg">Weekend-only is lower exposure, not safe exposure. Studies of light smokers (1 to 10 a day) still show clearly higher heart disease and early death risk than never-smokers. Treat weekends-only as a step toward zero.</p></div>
 </section>
 
@@ -124,7 +140,7 @@ button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
     <label class="f">Years smoked at that rate<input type="number" id="yrs" min="0" max="80"></label>
     <label class="f">Day resets at (hour)<input type="number" id="sh" min="0" max="12"></label>
   </div>
-  <div class="card row"><button class="ghost" id="exp">Export backup</button><button class="ghost" id="clr">Erase all data</button></div>
+  <div class="card row"><button class="ghost" id="exp">Export backup</button><button class="ghost" id="imp">Import backup</button><input type="file" id="impf" accept="application/json,.json" hidden><button class="ghost" id="clr">Erase all data</button></div>
   <p class="msg">Data stays on this device only. Export now and then.</p>
 </section>
 </main>
@@ -178,6 +194,10 @@ function stats(c,tk){
   // saved vs baseline since start
   let saved=0,dd=sk;while(dd<=tk){saved+=Math.max(S.cfg.base-(c[dd]||0),0);dd=shift(dd,1)}
   $('statGrid').innerHTML=[[streak,'smoke-free weekdays in a row'],[best,'best streak'],[wdSlip,'weekday cigarettes, last 7 days'],[(tot7/7).toFixed(1),'daily average, last 7 days'],[saved,'cigarettes avoided vs baseline'],['₹'+Math.round(saved*S.cfg.price).toLocaleString('en-IN'),'saved vs baseline']].map(a=>'<div class="stat"><b>'+a[0]+'</b><span>'+a[1]+'</span></div>').join('');
+  $('tMoney').textContent='₹'+Math.round(saved*S.cfg.price).toLocaleString('en-IN');
+  $('tMoneySub').textContent=saved.toLocaleString('en-IN')+' cigs avoided';
+  $('tStreak').textContent=streak;
+  $('tBest').textContent='best '+best;
   // triggers
   const t={};S.logs.forEach(l=>{if(l.tag)t[l.tag]=(t[l.tag]||0)+1});
   const arr=Object.entries(t).sort((a,b)=>b[1]-a[1]);
@@ -198,6 +218,7 @@ const CH=[['Nicotine',1500,'Addictive. Narrows blood vessels and lifts heart rat
 ['Cadmium',0.1,'Group 1 carcinogen. Builds up in the kidneys and stays for decades.'],
 ['Lead',0.05,'Neurotoxin. Stores in bone.']];
 const MS=[[20,'Heart rate and blood pressure settle'],[720,'Blood carbon monoxide back to normal'],[4320,'Nicotine mostly cleared (about 1 to 3 days)'],[20160,'Circulation starts improving (2 to 12 weeks)'],[388800,'Coughing and breathlessness ease (1 to 9 months)'],[525600,'Excess heart disease risk about half a smoker\'s']];
+function dur(m){const d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=Math.floor(m%60);return d?d+'d '+h+'h':h?h+'h '+mi+'m':mi+'m'}
 function fmt(v){if(v>=1e6)return (v/1e6).toFixed(1)+' g';if(v>=1e3)return (v/1e3).toFixed(1)+' mg';if(v>=10)return Math.round(v)+' µg';return v.toFixed(2)+' µg'}
 function body(){
   const logged=S.logs.length,past=S.cfg.yrs*365*S.cfg.base,n=scope==='life'?past+logged:logged;
@@ -207,6 +228,8 @@ function body(){
   const last=S.logs.length?S.logs[S.logs.length-1].t:S.start,m=(Date.now()-last)/6e4;
   const d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=Math.floor(m%60);
   $('since').textContent=(d?d+'d ':'')+h+'h '+mi+'m'+(S.logs.length?'':' (since install)');
+  $('tClock').textContent=dur(m);
+  const nx=MS.find(x=>m<x[0]);$('tClockSub').textContent=nx?'next in '+dur(nx[0]-m):'all milestones hit';
   $('miles').innerHTML=MS.map(x=>'<div class="mile'+(m>=x[0]?' done':'')+'"><b>'+(m>=x[0]?'✓':'·')+'</b><span>'+x[1]+'</span></div>').join('');
 }
 $('scope').onclick=e=>{const v=e.target.dataset.s;if(!v)return;scope=v;document.querySelectorAll('#scope button').forEach(b=>b.classList.toggle('sel',b.dataset.s===v));body()};
@@ -228,13 +251,12 @@ function drawDays(){$('dayPick').innerHTML=[...DN].map((l,i)=>'<button data-d="'
 $('dayPick').onclick=e=>{const r=e.target.dataset.d;if(r===undefined)return;const i=+r;const a=S.cfg.we;S.cfg.we=a.includes(i)?a.filter(x=>x!==i):a.concat(i);save();drawDays();render()};
 [['cap','cap'],['price','price'],['base','base'],['yrs','yrs'],['sh','sh']].forEach(([id,k])=>{$(id).value=S.cfg[k];$(id).onchange=()=>{S.cfg[k]=Math.max(0,+$(id).value||0);save();render()}});
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='smoking-log-'+key(Date.now())+'.json';a.click()};
+$('imp').onclick=()=>$('impf').click();
+$('impf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.logs))throw 0;if(confirm('Replace current data with this backup ('+d.logs.length+' entries)?')){localStorage.setItem(K,JSON.stringify(d));location.reload()}}catch(x){alert('That file is not a valid backup.')}};r.readAsText(f)};
 $('clr').onclick=()=>{if(confirm('Erase every entry and setting?')){localStorage.removeItem(K);location.reload()}};
 drawDays();render();save();
 setInterval(()=>{if(!document.hidden)render()},6e4);
 // PWA
-const icon="data:image/svg+xml,"+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='#1c2833'/><text x='50' y='66' font-size='46' text-anchor='middle' fill='#e8efe9' font-family='sans-serif' font-weight='700'>W/E</text></svg>");
-const mf={name:'Weekend Only',short_name:'Weekend Only',start_url:location.pathname,scope:location.pathname.replace(/[^/]*$/,''),display:'standalone',background_color:'#1c2833',theme_color:'#1c2833',icons:[{src:icon,sizes:'512x512',type:'image/svg+xml',purpose:'any'}]};
-const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));document.head.appendChild(l);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
