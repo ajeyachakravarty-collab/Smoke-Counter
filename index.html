@@ -52,6 +52,16 @@ input[type=number]{width:70px;padding:8px;border-radius:8px;border:1px solid var
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;padding:16px 0;background:none;font-size:14px;color:var(--mute);font-weight:600}
 nav button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--ink)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:12px}
+.seg button{flex:1;padding:10px;background:transparent;font-size:13px;font-weight:600;color:var(--mute)}
+.seg button.sel{background:var(--ink);color:var(--bg)}
+.chem{padding:11px 0;border-bottom:1px solid var(--line)}.chem:last-child{border:0}
+.chem div{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:600}
+.chem div span{color:var(--bad);white-space:nowrap}
+.chem p{margin:3px 0 0;font-size:12px;line-height:1.45;color:var(--mute)}
+.since{font-size:28px;font-weight:800;margin-bottom:6px}
+.mile{display:flex;gap:10px;padding:7px 0;font-size:13px;color:var(--mute)}.mile.done{color:var(--ink)}.mile b{width:16px;color:var(--ok)}
+.small{font-size:12px}
 button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
 </style>
 </head>
@@ -89,6 +99,21 @@ button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
   <div class="card"><h2>Recent</h2><div class="hist" id="hist"></div></div>
 </section>
 
+<section id="body">
+  <h1>What the smoke carries</h1>
+  <div class="seg" id="scope"><button data-s="log" class="sel">Logged here</button><button data-s="life">Lifetime estimate</button></div>
+  <div class="stats card" id="bodyStats"></div>
+  <div class="card"><h2>In the smoke you inhaled (estimates)</h2><div id="chems"></div>
+    <p class="msg small" id="lifeHint" style="margin-top:10px"></p>
+    <p class="msg small" style="margin-top:6px">Typical per-cigarette values for mainstream smoke. Brand and how you smoke can shift these a lot, so read them as scale, not measurement.</p></div>
+  <div class="card"><h2>What it does to hair</h2>
+    <p class="msg">Nicotine tightens blood vessels and carbon monoxide cuts the oxygen your blood carries, so follicles get less of both after each cigarette. Smoke also adds oxidative stress and inflammation around follicles, the proposed route to thinning and early graying.</p>
+    <p class="msg" style="margin-top:8px">Studies link smoking to hair loss and premature graying, but the evidence is associative and genetics still sets most of your pattern. Cutting down should help. It won't undo a genetic pattern.</p></div>
+  <div class="card"><h2>Recovery clock</h2><div class="since" id="since"></div><div id="miles"></div>
+    <p class="msg small" style="margin-top:8px">Every cigarette restarts this clock. Weekend smoking means most of the longer milestones are out of reach until you stop fully.</p></div>
+  <div class="card"><h2>Reality check</h2><p class="msg">Weekend-only is lower exposure, not safe exposure. Studies of light smokers (1 to 10 a day) still show clearly higher heart disease and early death risk than never-smokers. Treat weekends-only as a step toward zero.</p></div>
+</section>
+
 <section id="settings">
   <h1>Settings</h1>
   <div class="card">
@@ -96,13 +121,14 @@ button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
     <label class="f">Weekend cap (per day)<input type="number" id="cap" min="0" max="40"></label>
     <label class="f">Cost per cigarette (₹)<input type="number" id="price" min="0"></label>
     <label class="f">Baseline per day, before<input type="number" id="base" min="0"></label>
+    <label class="f">Years smoked at that rate<input type="number" id="yrs" min="0" max="80"></label>
     <label class="f">Day resets at (hour)<input type="number" id="sh" min="0" max="12"></label>
   </div>
   <div class="card row"><button class="ghost" id="exp">Export backup</button><button class="ghost" id="clr">Erase all data</button></div>
   <p class="msg">Data stays on this device only. Export now and then.</p>
 </section>
 </main>
-<nav><button data-t="today" class="on">Today</button><button data-t="stats">Progress</button><button data-t="settings">Settings</button></nav>
+<nav><button data-t="today" class="on">Today</button><button data-t="stats">Progress</button><button data-t="body">Body</button><button data-t="settings">Settings</button></nav>
 
 <script>
 const K='weekendOnly.v1';
@@ -110,7 +136,7 @@ const TAGS=['Stress','After meal','Tea / coffee','Social','Boredom','Habit'];
 const NUDGE=['Every smoke-free weekday is a day your scalp gets normal blood flow.','Hair cycles are slow. The payoff shows in months, so protect the streak, not the day.','Skipping the post-meal cigarette is the hardest one. Swap it for a 5 minute walk.','Slipped? One cigarette is a data point. Log it, tag it, move on.','Smoke on weekends only if you planned it. Unplanned ones are the ones to cut.'];
 let S;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
-S=S||{};S.logs=S.logs||[];S.cfg=Object.assign({we:[0,6],cap:3,price:20,base:10,sh:4},S.cfg||{});S.start=S.start||Date.now();
+S=S||{};S.logs=S.logs||[];S.cfg=Object.assign({we:[0,6],cap:3,price:20,base:10,yrs:0,sh:4},S.cfg||{});S.start=S.start||Date.now();
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
@@ -134,7 +160,7 @@ function render(){
   const tg=$('tags');tg.hidden=!(last&&key(last.t)===tk);
   tg.innerHTML=tg.hidden?'':TAGS.map(t=>'<button class="chip'+(last.tag===t?' sel':'')+'" data-tag="'+t+'">'+t+'</button>').join('');
   $('nudge').textContent=NUDGE[new Date().getDate()%NUDGE.length];
-  stats(c,tk);
+  stats(c,tk);body();
 }
 function stats(c,tk){
   // 14-day bars
@@ -159,6 +185,31 @@ function stats(c,tk){
   // hist
   $('hist').innerHTML=S.logs.slice(-8).reverse().map(l=>'<div><span>'+new Date(l.t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+'</span><span>'+(l.tag||'')+'</span></div>').join('')||'<p class="msg">No entries yet.</p>';
 }
+let scope='log';
+const CH=[['Nicotine',1500,'Addictive. Narrows blood vessels and lifts heart rate and blood pressure, cutting blood flow to skin and scalp.'],
+['Tar',12000,'Sticky particle mix that carries the carcinogens. Coats airways, paralyses cilia, stains teeth and fingers.'],
+['Carbon monoxide',12000,'Binds hemoglobin about 200 times more tightly than oxygen, so tissues, follicles included, get less oxygen.'],
+['Hydrogen cyanide',100,'Blocks cells from using oxygen and damages the cilia that clear your airways.'],
+['Formaldehyde',30,'Group 1 carcinogen. Irritates eyes, throat and lungs.'],
+['Benzene',40,'Group 1 carcinogen. Linked to leukemia and bone marrow damage.'],
+['Acrolein',100,'Strong irritant. Drives oxidative stress and airway lining damage.'],
+['NNK',0.1,'Tobacco-specific nitrosamine. Among the most potent lung carcinogens in smoke.'],
+['Arsenic',0.05,'Group 1 carcinogen. Accumulates in hair, skin and nails.'],
+['Cadmium',0.1,'Group 1 carcinogen. Builds up in the kidneys and stays for decades.'],
+['Lead',0.05,'Neurotoxin. Stores in bone.']];
+const MS=[[20,'Heart rate and blood pressure settle'],[720,'Blood carbon monoxide back to normal'],[4320,'Nicotine mostly cleared (about 1 to 3 days)'],[20160,'Circulation starts improving (2 to 12 weeks)'],[388800,'Coughing and breathlessness ease (1 to 9 months)'],[525600,'Excess heart disease risk about half a smoker\'s']];
+function fmt(v){if(v>=1e6)return (v/1e6).toFixed(1)+' g';if(v>=1e3)return (v/1e3).toFixed(1)+' mg';if(v>=10)return Math.round(v)+' µg';return v.toFixed(2)+' µg'}
+function body(){
+  const logged=S.logs.length,past=S.cfg.yrs*365*S.cfg.base,n=scope==='life'?past+logged:logged;
+  $('bodyStats').innerHTML=[[n.toLocaleString('en-IN'),'cigarettes'],[(n/7300).toFixed(1),'pack-years'],['₹'+Math.round(n*S.cfg.price).toLocaleString('en-IN'),'spent on them'],['~70','known carcinogens in the smoke']].map(a=>'<div class="stat"><b>'+a[0]+'</b><span>'+a[1]+'</span></div>').join('');
+  $('chems').innerHTML=CH.map(c=>'<div class="chem"><div>'+c[0]+'<span>'+fmt(c[1]*n)+'</span></div><p>'+c[2]+'</p></div>').join('');
+  $('lifeHint').textContent=scope==='life'&&!S.cfg.yrs?'Set "Years smoked at that rate" in Settings to include your past.':'';
+  const last=S.logs.length?S.logs[S.logs.length-1].t:S.start,m=(Date.now()-last)/6e4;
+  const d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=Math.floor(m%60);
+  $('since').textContent=(d?d+'d ':'')+h+'h '+mi+'m'+(S.logs.length?'':' (since install)');
+  $('miles').innerHTML=MS.map(x=>'<div class="mile'+(m>=x[0]?' done':'')+'"><b>'+(m>=x[0]?'✓':'·')+'</b><span>'+x[1]+'</span></div>').join('');
+}
+$('scope').onclick=e=>{const v=e.target.dataset.s;if(!v)return;scope=v;document.querySelectorAll('#scope button').forEach(b=>b.classList.toggle('sel',b.dataset.s===v));body()};
 $('logBtn').onclick=()=>{S.logs.push({t:Date.now()});save();if(navigator.vibrate)navigator.vibrate(30);endUrge();render()};
 $('undo').onclick=()=>{S.logs.pop();save();render()};
 $('tags').onclick=e=>{const t=e.target.dataset.tag;if(!t)return;const l=S.logs[S.logs.length-1];l.tag=l.tag===t?undefined:t;save();render()};
@@ -175,7 +226,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.query
 const DN='SMTWTFS';
 function drawDays(){$('dayPick').innerHTML=[...DN].map((l,i)=>'<button data-d="'+i+'" class="'+(S.cfg.we.includes(i)?'sel':'')+'">'+l+'</button>').join('')}
 $('dayPick').onclick=e=>{const r=e.target.dataset.d;if(r===undefined)return;const i=+r;const a=S.cfg.we;S.cfg.we=a.includes(i)?a.filter(x=>x!==i):a.concat(i);save();drawDays();render()};
-[['cap','cap'],['price','price'],['base','base'],['sh','sh']].forEach(([id,k])=>{$(id).value=S.cfg[k];$(id).onchange=()=>{S.cfg[k]=Math.max(0,+$(id).value||0);save();render()}});
+[['cap','cap'],['price','price'],['base','base'],['yrs','yrs'],['sh','sh']].forEach(([id,k])=>{$(id).value=S.cfg[k];$(id).onchange=()=>{S.cfg[k]=Math.max(0,+$(id).value||0);save();render()}});
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='smoking-log-'+key(Date.now())+'.json';a.click()};
 $('clr').onclick=()=>{if(confirm('Erase every entry and setting?')){localStorage.removeItem(K);location.reload()}};
 drawDays();render();save();
