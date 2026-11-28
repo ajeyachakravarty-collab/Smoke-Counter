@@ -120,6 +120,7 @@ button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
     <div class="legend"><span><s style="background:var(--ash)"></s>Weekday clean</span><span><s style="background:var(--ink)"></s>Weekend</span><span><s style="background:var(--bad)"></s>Weekday slip</span></div>
   </div>
   <div class="stats card" id="statGrid"></div>
+  <p class="msg small" style="margin:-4px 4px 12px">Avoided = your daily baseline (Settings) minus what you smoked, counted for finished days only.</p>
   <div class="card"><h2>Triggers (all time)</h2><div id="trig" class="msg"></div><p class="msg small" id="peak" style="margin-top:8px"></p></div>
   <div class="card"><h2>Forgot to log one?</h2><div class="addrow"><input type="datetime-local" id="addT" aria-label="Time smoked"><button class="ghost" id="addBtn">Add</button></div></div>
   <div class="card"><h2>Recent</h2><div class="hist" id="hist"></div></div>
@@ -198,10 +199,10 @@ function stats(c,tk){
   $('bars').innerHTML=days.map(d=>{const v=c[d]||0,w=isWE(d);return '<div class="bar">'+(v||'')+'<i class="'+(w?'we':(v?'over':''))+'" style="height:'+(v/max*100)+'%"></i></div>'}).join('');
   $('lbls').innerHTML=days.map((d,i)=>'<span'+(i===13?' style="color:var(--ink);font-weight:700"':'')+'>'+'SMTWTFS'[dow(d)]+'</span>').join('');
   // streak: consecutive smoke-free weekdays, weekends skipped, back to start date
-  const sk=key(S.start);let streak=0,d=tk;
-  while(d>=sk){if(!isWE(d)){if((c[d]||0)>0)break;streak++}d=shift(d,-1)}
+  const sk=key(S.start);let streak=0,d=shift(tk,-1);
+  if(isWE(tk)||!(c[tk]||0))while(d>=sk){if(!isWE(d)){if((c[d]||0)>0)break;streak++}d=shift(d,-1)}
   // best streak
-  let best=0,run=0;d=sk;while(d<=tk){if(!isWE(d)){if((c[d]||0)>0)run=0;else{run++;best=Math.max(best,run)}}d=shift(d,1)}
+  let best=0,run=0;d=sk;while(d<tk){if(!isWE(d)){if((c[d]||0)>0)run=0;else{run++;best=Math.max(best,run)}}d=shift(d,1)}
   // 7-day avg and weekday slips this week
   let tot7=0,wdSlip=0;for(let i=0;i<7;i++){const k=shift(tk,-i);tot7+=c[k]||0;if(!isWE(k))wdSlip+=c[k]||0}
   let prev7=0;for(let i=7;i<14;i++)prev7+=c[shift(tk,-i)]||0;
@@ -209,7 +210,12 @@ function stats(c,tk){
   // saved vs baseline since start
   let saved=0,dd=sk;while(dd<tk){const ds=new Date(dd+'T00:00:00').getTime()+S.cfg.sh*36e5,fr=Math.min(1,Math.max(0,(ds+864e5-Math.max(S.start,ds))/864e5));saved+=Math.max(S.cfg.base*fr-(c[dd]||0),0);dd=shift(dd,1)}
   saved=Math.floor(saved);
-  $('statGrid').innerHTML=[[streak,'smoke-free weekdays in a row'],[best,'best streak'],[wdSlip,'weekday cigarettes, last 7 days'],[(tot7/7).toFixed(1),'daily average, last 7 days'],[saved,'cigarettes avoided vs baseline'],['₹'+Math.round(saved*S.cfg.price).toLocaleString('en-IN'),'saved vs baseline (finished days)'],[(dl>0?'+':dl<0?'−':'')+Math.abs(dl),'cigarettes vs previous 7 days'],[urg,'urges beaten, last 7 days']].map(a=>'<div class="stat"><b>'+a[0]+'</b><span>'+a[1]+'</span></div>').join('');
+  const have=Math.floor((Date.now()-S.start)/864e5)+1,okWk=have>=14;
+  const wk=!okWk?['n/a','vs the 7 days before (needs 14 days of data)']:dl===0?['same','as the 7 days before']:[(dl>0?'+':'−')+Math.abs(dl),(dl>0?'more':'fewer')+' than the 7 days before'];
+  const cells=[[tot7,'cigarettes in the last 7 days'],[(tot7/7).toFixed(1),'per day on average, last 7 days'],[wk[0],wk[1],okWk&&dl>0?'var(--bad)':okWk&&dl<0?'var(--ok)':'']];
+  if(S.cfg.we.length)cells.push([wdSlip,'cigarettes on smoke-free days, last 7 days']);
+  cells.push([urg,'urges beaten, last 7 days'],[saved.toLocaleString('en-IN'),'cigarettes avoided (finished days)'],['₹'+Math.round(saved*S.cfg.price).toLocaleString('en-IN'),'saved (finished days)']);
+  $('statGrid').innerHTML=cells.map(a=>'<div class="stat"><b'+(a[2]?' style="color:'+a[2]+'"':'')+'>'+a[0]+'</b><span>'+a[1]+'</span></div>').join('');
   $('tMoney').textContent='₹'+Math.round(saved*S.cfg.price).toLocaleString('en-IN');
   $('tMoneySub').textContent=saved.toLocaleString('en-IN')+' cigs avoided';
   $('tStreak').textContent=streak;
@@ -243,9 +249,9 @@ function dur(m){const d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=Math.floor
 function fmt(v){if(v>=1e6)return (v/1e6).toFixed(1)+' g';if(v>=1e3)return (v/1e3).toFixed(1)+' mg';if(v>=10)return Math.round(v)+' µg';return v.toFixed(2)+' µg'}
 function body(){
   const logged=S.logs.length,past=S.cfg.yrs*365*S.cfg.base,n=scope==='life'?past+logged:logged;
-  $('bodyStats').innerHTML=[[n.toLocaleString('en-IN'),'cigarettes'],[(n/7300).toFixed(1),'pack-years'],['₹'+Math.round(n*S.cfg.price).toLocaleString('en-IN'),'spent on them'],['~70','known carcinogens in the smoke']].map(a=>'<div class="stat"><b>'+a[0]+'</b><span>'+a[1]+'</span></div>').join('');
+  $('bodyStats').innerHTML=[[n.toLocaleString('en-IN'),'cigarettes'],scope==='life'?[(n/7300).toFixed(1),'pack-years']:[(n/20).toFixed(1),'packs (20 cigarettes each)'],['₹'+Math.round(n*S.cfg.price).toLocaleString('en-IN'),'spent on them'],['~70','known carcinogens in the smoke']].map(a=>'<div class="stat"><b>'+a[0]+'</b><span>'+a[1]+'</span></div>').join('');
   $('chems').innerHTML=CH.map(c=>'<div class="chem"><div>'+c[0]+'<span>'+fmt(c[1]*n)+'</span></div><p>'+c[2]+'</p></div>').join('');
-  $('lifeHint').textContent=scope==='life'&&!S.cfg.yrs?'Set "Years smoked at that rate" in Settings to include your past.':'';
+  $('lifeHint').textContent=scope==='life'?'A pack-year is 20 cigarettes a day for a year (7,300 cigarettes). Doctors use it to gauge lifetime exposure.'+(S.cfg.yrs?'':' Set "Years smoked at that rate" in Settings to include your past.'):'';
   const last=S.logs.length?S.logs[S.logs.length-1].t:S.start,m=(Date.now()-last)/6e4;
   $('since').textContent=dur(m)+(S.logs.length?'':' since install');
   $('tClock').textContent=dur(m);
