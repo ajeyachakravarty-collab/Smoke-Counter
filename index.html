@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1c2833">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#e8eeea">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111a20">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Unlit">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Unlit</title>
 <link rel="icon" type="image/png" href="icon-192.png">
 <style>
-:root{--bg:#e8eeea;--card:#f7faf8;--ink:#1c2833;--mute:#6b7a73;--ok:#2f8f6f;--bad:#c4402f;--line:#d3ddd7;--ash:#b9c4be;color-scheme:light}
+:root{--bg:#e8eeea;--card:#f7faf8;--ink:#1c2833;--mute:#566760;--ok:#1d7757;--bad:#c4402f;--line:#d3ddd7;--ash:#b9c4be;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#111a20;--card:#1b2830;--ink:#e8efe9;--mute:#8fa19a;--ok:#4fc29a;--bad:#ef6a58;--line:#2a3a44;--ash:#3b4c55;color-scheme:dark}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -48,7 +49,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .lbl{display:flex;gap:5px;font-size:10px;color:var(--mute);margin-top:4px}.lbl span{flex:1;text-align:center}
 .legend{display:flex;gap:14px;font-size:11px;color:var(--mute);margin-top:10px}
 .legend s{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;text-decoration:none}
-label.f{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+label.f{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
 label.f:last-child{border:0}
 input[type=number]{width:70px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;text-align:right}
 .days{display:flex;gap:4px}.days button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;font-size:12px}
@@ -73,6 +74,12 @@ nav button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--ink)}
 .tile b{display:block;font-size:20px;margin:5px 0 3px;letter-spacing:-.5px;white-space:nowrap}
 .tile small{font-size:11px;color:var(--mute);display:block}
 .tile.g b{color:var(--ok)}
+[hidden]{display:none!important}
+.hist div{align-items:center}
+.del{background:none;border:0;color:var(--mute);font-size:20px;line-height:1;min-width:40px;min-height:36px;padding:0}
+input[type=datetime-local]{padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;min-width:0;flex:2}
+.addrow{display:flex;gap:8px;align-items:center}.addrow button{flex:1}
+@media (max-width:340px){.ghost{font-size:13px;padding:12px 4px}}
 button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
 </style>
 </head>
@@ -81,9 +88,9 @@ button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
 <section id="today" class="on">
   <h1 id="dateLbl"></h1>
   <div class="tiles">
-    <div class="tile"><span>Last cigarette</span><b id="tClock">-</b><small id="tClockSub"></small></div>
-    <div class="tile g"><span>Money saved</span><b id="tMoney">₹0</b><small id="tMoneySub"></small></div>
-    <div class="tile"><span>Clean weekdays</span><b id="tStreak">0</b><small id="tBest"></small></div>
+    <div class="tile"><span>Smoke-free</span><b id="tClock">-</b><small id="tClockSub"></small></div>
+    <div class="tile g"><span>Saved</span><b id="tMoney">₹0</b><small id="tMoneySub"></small></div>
+    <div class="tile"><span>Streak</span><b id="tStreak">0</b><small id="tBest"></small></div>
   </div>
   <div class="card">
     <div class="dial">
@@ -99,7 +106,7 @@ button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
     <h2>Wait 10 minutes first</h2>
     <div class="timer" id="timer">10:00</div>
     <p class="msg" id="urgeMsg">Drink water, walk, or chew something. Most urges peak and fade within 10 minutes.</p>
-    <button class="ghost" id="urgeEnd" style="width:100%;margin-top:10px">I'm done waiting</button>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="urgeWin">I skipped it</button><button class="ghost" id="urgeEnd">Close</button></div>
   </div>
   <div class="card"><h2>Recovery clock</h2><div class="since" id="since"></div><div id="miles"></div>
     <p class="msg small" style="margin-top:8px">Every cigarette restarts this clock. Weekend smoking means most of the longer milestones are out of reach until you stop fully.</p></div>
@@ -113,7 +120,8 @@ button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
     <div class="legend"><span><s style="background:var(--ash)"></s>Weekday clean</span><span><s style="background:var(--ink)"></s>Weekend</span><span><s style="background:var(--bad)"></s>Weekday slip</span></div>
   </div>
   <div class="stats card" id="statGrid"></div>
-  <div class="card"><h2>Triggers (all time)</h2><div id="trig" class="msg"></div></div>
+  <div class="card"><h2>Triggers (all time)</h2><div id="trig" class="msg"></div><p class="msg small" id="peak" style="margin-top:8px"></p></div>
+  <div class="card"><h2>Forgot to log one?</h2><div class="addrow"><input type="datetime-local" id="addT" aria-label="Time smoked"><button class="ghost" id="addBtn">Add</button></div></div>
   <div class="card"><h2>Recent</h2><div class="hist" id="hist"></div></div>
 </section>
 
@@ -152,7 +160,12 @@ const TAGS=['Stress','After meal','Tea / coffee','Social','Boredom','Habit'];
 const NUDGE=['Every smoke-free weekday is a day your scalp gets normal blood flow.','Hair cycles are slow. The payoff shows in months, so protect the streak, not the day.','Skipping the post-meal cigarette is the hardest one. Swap it for a 5 minute walk.','Slipped? One cigarette is a data point. Log it, tag it, move on.','Smoke on weekends only if you planned it. Unplanned ones are the ones to cut.'];
 let S;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
-S=S||{};S.logs=S.logs||[];S.cfg=Object.assign({we:[0,6],cap:3,price:20,base:10,yrs:0,sh:4},S.cfg||{});S.start=S.start||Date.now();
+if(!S||typeof S!=='object')S={};
+S.logs=Array.isArray(S.logs)?S.logs.filter(l=>l&&typeof l.t==='number'):[];
+S.urges=Array.isArray(S.urges)?S.urges.filter(t=>typeof t==='number'):[];
+S.cfg=Object.assign({we:[0,6],cap:3,price:20,base:10,yrs:0,sh:4},(S.cfg&&typeof S.cfg==='object')?S.cfg:{});
+if(!Array.isArray(S.cfg.we))S.cfg.we=[0,6];
+S.start=typeof S.start==='number'?S.start:Date.now();
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
@@ -163,7 +176,7 @@ function shift(k,n){const d=new Date(k+'T12:00:00');d.setDate(d.getDate()+n);ret
 function counts(){const m={};S.logs.forEach(l=>{const k=key(l.t);m[k]=(m[k]||0)+1});return m}
 function render(){
   const c=counts(),tk=key(Date.now()),n=c[tk]||0,we=isWE(tk),cap=we?S.cfg.cap:0;
-  $('dateLbl').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'})+(we?' · smoking day':' · smoke-free day');
+  $('dateLbl').textContent=new Date(Date.now()-S.cfg.sh*36e5).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'})+(we?' · smoking day':' · smoke-free day');
   $('cnt').textContent=n;
   $('sub').textContent=we?'of '+cap+' allowed':'allowed: 0';
   const pct=we?Math.min(n/Math.max(cap,1),1):(n?1:0);
@@ -183,7 +196,7 @@ function stats(c,tk){
   let days=[];for(let i=13;i>=0;i--)days.push(shift(tk,-i));
   const max=Math.max(3,...days.map(d=>c[d]||0));
   $('bars').innerHTML=days.map(d=>{const v=c[d]||0,w=isWE(d);return '<div class="bar">'+(v||'')+'<i class="'+(w?'we':(v?'over':''))+'" style="height:'+(v/max*100)+'%"></i></div>'}).join('');
-  $('lbls').innerHTML=days.map(d=>'<span>'+'SMTWTFS'[dow(d)]+'</span>').join('');
+  $('lbls').innerHTML=days.map((d,i)=>'<span'+(i===13?' style="color:var(--ink);font-weight:700"':'')+'>'+'SMTWTFS'[dow(d)]+'</span>').join('');
   // streak: consecutive smoke-free weekdays, weekends skipped, back to start date
   const sk=key(S.start);let streak=0,d=tk;
   while(d>=sk){if(!isWE(d)){if((c[d]||0)>0)break;streak++}d=shift(d,-1)}
@@ -191,19 +204,25 @@ function stats(c,tk){
   let best=0,run=0;d=sk;while(d<=tk){if(!isWE(d)){if((c[d]||0)>0)run=0;else{run++;best=Math.max(best,run)}}d=shift(d,1)}
   // 7-day avg and weekday slips this week
   let tot7=0,wdSlip=0;for(let i=0;i<7;i++){const k=shift(tk,-i);tot7+=c[k]||0;if(!isWE(k))wdSlip+=c[k]||0}
+  let prev7=0;for(let i=7;i<14;i++)prev7+=c[shift(tk,-i)]||0;
+  const dl=tot7-prev7,urg=S.urges.filter(t=>t>Date.now()-7*864e5).length;
   // saved vs baseline since start
-  let saved=0,dd=sk;while(dd<=tk){saved+=Math.max(S.cfg.base-(c[dd]||0),0);dd=shift(dd,1)}
-  $('statGrid').innerHTML=[[streak,'smoke-free weekdays in a row'],[best,'best streak'],[wdSlip,'weekday cigarettes, last 7 days'],[(tot7/7).toFixed(1),'daily average, last 7 days'],[saved,'cigarettes avoided vs baseline'],['₹'+Math.round(saved*S.cfg.price).toLocaleString('en-IN'),'saved vs baseline']].map(a=>'<div class="stat"><b>'+a[0]+'</b><span>'+a[1]+'</span></div>').join('');
+  let saved=0,dd=sk;while(dd<tk){const ds=new Date(dd+'T00:00:00').getTime()+S.cfg.sh*36e5,fr=Math.min(1,Math.max(0,(ds+864e5-Math.max(S.start,ds))/864e5));saved+=Math.max(S.cfg.base*fr-(c[dd]||0),0);dd=shift(dd,1)}
+  saved=Math.floor(saved);
+  $('statGrid').innerHTML=[[streak,'smoke-free weekdays in a row'],[best,'best streak'],[wdSlip,'weekday cigarettes, last 7 days'],[(tot7/7).toFixed(1),'daily average, last 7 days'],[saved,'cigarettes avoided vs baseline'],['₹'+Math.round(saved*S.cfg.price).toLocaleString('en-IN'),'saved vs baseline (finished days)'],[(dl>0?'+':dl<0?'−':'')+Math.abs(dl),'cigarettes vs previous 7 days'],[urg,'urges beaten, last 7 days']].map(a=>'<div class="stat"><b>'+a[0]+'</b><span>'+a[1]+'</span></div>').join('');
   $('tMoney').textContent='₹'+Math.round(saved*S.cfg.price).toLocaleString('en-IN');
   $('tMoneySub').textContent=saved.toLocaleString('en-IN')+' cigs avoided';
   $('tStreak').textContent=streak;
-  $('tBest').textContent='best '+best;
+  $('tBest').textContent=(S.cfg.we.length?'weekday':'day')+(streak===1?'':'s')+' · best '+best;
   // triggers
   const t={};S.logs.forEach(l=>{if(l.tag)t[l.tag]=(t[l.tag]||0)+1});
   const arr=Object.entries(t).sort((a,b)=>b[1]-a[1]);
   $('trig').textContent=arr.length?arr.map(a=>a[0]+' '+a[1]).join(' · '):'Tag a cigarette after logging it to see what triggers you most.';
+  const hc=Array(24).fill(0);S.logs.forEach(l=>hc[new Date(l.t).getHours()]++);const hx=Math.max(...hc),hp=hc.indexOf(hx),hl=h=>((h+11)%12+1)+(h<12?' AM':' PM');
+  $('peak').textContent=hx>=2?'Peak hour: '+hl(hp)+' to '+hl((hp+1)%24)+' ('+hx+' of '+S.logs.length+' cigarettes). Plan something else for that slot.':'';
   // hist
-  $('hist').innerHTML=S.logs.slice(-8).reverse().map(l=>'<div><span>'+new Date(l.t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+'</span><span>'+(l.tag||'')+'</span></div>').join('')||'<p class="msg">No entries yet.</p>';
+  let hh='';for(let i=S.logs.length-1;i>=Math.max(0,S.logs.length-8);i--){const l=S.logs[i];hh+='<div><span>'+new Date(l.t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+'</span><span>'+(l.tag||'')+'<button class="del" data-i="'+i+'" aria-label="Delete entry">×</button></span></div>'}
+  $('hist').innerHTML=hh||'<p class="msg">No entries yet.</p>';
 }
 let scope='log';
 const CH=[['Nicotine',1500,'Addictive. Narrows blood vessels and lifts heart rate and blood pressure, cutting blood flow to skin and scalp.'],
@@ -217,7 +236,9 @@ const CH=[['Nicotine',1500,'Addictive. Narrows blood vessels and lifts heart rat
 ['Arsenic',0.05,'Group 1 carcinogen. Accumulates in hair, skin and nails.'],
 ['Cadmium',0.1,'Group 1 carcinogen. Builds up in the kidneys and stays for decades.'],
 ['Lead',0.05,'Neurotoxin. Stores in bone.']];
-const MS=[[20,'Heart rate and blood pressure settle'],[720,'Blood carbon monoxide back to normal'],[4320,'Nicotine mostly cleared (about 1 to 3 days)'],[20160,'Circulation starts improving (2 to 12 weeks)'],[388800,'Coughing and breathlessness ease (1 to 9 months)'],[525600,'Excess heart disease risk about half a smoker\'s']];
+const MS=[[20,'Heart rate and blood pressure settle','heart rate settles'],[720,'Blood carbon monoxide back to normal','CO clears'],[4320,'Nicotine mostly cleared (about 1 to 3 days)','nicotine clears'],[20160,'Circulation starts improving (2 to 12 weeks)','circulation improves'],[388800,'Coughing and breathlessness ease (1 to 9 months)','cough eases'],[525600,"Excess heart disease risk about half a smoker's",'heart risk halves']];
+function fitTiles(){document.querySelectorAll('.tile b').forEach(b=>{b.style.fontSize='';const w=b.clientWidth;if(!w)return;let z=20;while(b.scrollWidth>w&&z>11){z--;b.style.fontSize=z+'px'}})}
+window.addEventListener('resize',fitTiles);
 function dur(m){const d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=Math.floor(m%60);return d?d+'d '+h+'h':h?h+'h '+mi+'m':mi+'m'}
 function fmt(v){if(v>=1e6)return (v/1e6).toFixed(1)+' g';if(v>=1e3)return (v/1e3).toFixed(1)+' mg';if(v>=10)return Math.round(v)+' µg';return v.toFixed(2)+' µg'}
 function body(){
@@ -226,13 +247,17 @@ function body(){
   $('chems').innerHTML=CH.map(c=>'<div class="chem"><div>'+c[0]+'<span>'+fmt(c[1]*n)+'</span></div><p>'+c[2]+'</p></div>').join('');
   $('lifeHint').textContent=scope==='life'&&!S.cfg.yrs?'Set "Years smoked at that rate" in Settings to include your past.':'';
   const last=S.logs.length?S.logs[S.logs.length-1].t:S.start,m=(Date.now()-last)/6e4;
-  const d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=Math.floor(m%60);
-  $('since').textContent=(d?d+'d ':'')+h+'h '+mi+'m'+(S.logs.length?'':' (since install)');
+  $('since').textContent=dur(m)+(S.logs.length?'':' since install');
   $('tClock').textContent=dur(m);
-  const nx=MS.find(x=>m<x[0]);$('tClockSub').textContent=nx?'next in '+dur(nx[0]-m):'all milestones hit';
-  $('miles').innerHTML=MS.map(x=>'<div class="mile'+(m>=x[0]?' done':'')+'"><b>'+(m>=x[0]?'✓':'·')+'</b><span>'+x[1]+'</span></div>').join('');
+  const nx=MS.find(x=>m<x[0]);$('tClockSub').textContent=nx?nx[2]+' in '+dur(nx[0]-m):'all milestones hit';
+  fitTiles();
+  $('miles').innerHTML=MS.map(x=>'<div class="mile'+(m>=x[0]?' done':'')+'"><b>'+(m>=x[0]?'✓':'○')+'</b><span>'+x[1]+'</span></div>').join('');
 }
 $('scope').onclick=e=>{const v=e.target.dataset.s;if(!v)return;scope=v;document.querySelectorAll('#scope button').forEach(b=>b.classList.toggle('sel',b.dataset.s===v));body()};
+function localISO(ts){const d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
+$('addT').value=localISO(Date.now());
+$('addBtn').onclick=()=>{const t=new Date($('addT').value).getTime();if(!t||isNaN(t)){alert('Pick a date and time.');return}if(t>Date.now()+6e4){alert('That time is in the future.');return}S.logs.push({t});S.logs.sort((a,b)=>a.t-b.t);save();$('addT').value=localISO(Date.now());render()};
+$('hist').onclick=e=>{const i=e.target.dataset.i;if(i===undefined)return;if(confirm('Delete this entry?')){S.logs.splice(+i,1);save();render()}};
 $('logBtn').onclick=()=>{S.logs.push({t:Date.now()});save();if(navigator.vibrate)navigator.vibrate(30);endUrge();render()};
 $('undo').onclick=()=>{S.logs.pop();save();render()};
 $('tags').onclick=e=>{const t=e.target.dataset.tag;if(!t)return;const l=S.logs[S.logs.length-1];l.tag=l.tag===t?undefined:t;save();render()};
@@ -243,19 +268,23 @@ function tick(){const r=Math.max(0,endAt-Date.now());$('timer').textContent=pad(
 $('urge').onclick=()=>{endAt=Date.now()+6e5;$('urgeCard').hidden=false;$('urgeMsg').textContent='Drink water, walk, or chew something. Most urges peak and fade within 10 minutes.';clearInterval(tm);tm=setInterval(tick,500);tick()};
 function endUrge(){clearInterval(tm);tm=null;$('urgeCard').hidden=true}
 $('urgeEnd').onclick=endUrge;
+$('urgeWin').onclick=()=>{S.urges.push(Date.now());save();endUrge();render()};
 // nav
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.t).classList.add('on');scrollTo(0,0)});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$(b.dataset.t).classList.add('on');scrollTo(0,0);if(b.dataset.t==='today')fitTiles()});
 // settings
 const DN='SMTWTFS';
 function drawDays(){$('dayPick').innerHTML=[...DN].map((l,i)=>'<button data-d="'+i+'" class="'+(S.cfg.we.includes(i)?'sel':'')+'">'+l+'</button>').join('')}
 $('dayPick').onclick=e=>{const r=e.target.dataset.d;if(r===undefined)return;const i=+r;const a=S.cfg.we;S.cfg.we=a.includes(i)?a.filter(x=>x!==i):a.concat(i);save();drawDays();render()};
 [['cap','cap'],['price','price'],['base','base'],['yrs','yrs'],['sh','sh']].forEach(([id,k])=>{$(id).value=S.cfg[k];$(id).onchange=()=>{S.cfg[k]=Math.max(0,+$(id).value||0);save();render()}});
-$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='smoking-log-'+key(Date.now())+'.json';a.click()};
+$('exp').onclick=async()=>{const name='unlit-backup-'+key(Date.now())+'.json',body=JSON.stringify(S,null,1);
+  try{const f=new File([body],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'application/json'}));a.download=name;a.click()};
 $('imp').onclick=()=>$('impf').click();
 $('impf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.logs))throw 0;if(confirm('Replace current data with this backup ('+d.logs.length+' entries)?')){localStorage.setItem(K,JSON.stringify(d));location.reload()}}catch(x){alert('That file is not a valid backup.')}};r.readAsText(f)};
 $('clr').onclick=()=>{if(confirm('Erase every entry and setting?')){localStorage.removeItem(K);location.reload()}};
 drawDays();render();save();
 setInterval(()=>{if(!document.hidden)render()},6e4);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 // PWA
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
